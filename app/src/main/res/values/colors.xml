@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ASCEND Primary Palette -->
+    <color name="ascend_ivory">#F7F7F2</color>
+    <color name="ascend_sage">#879B83</color>
+    <color name="ascend_forest">#263D32</color>
+
+    <!-- Text Colours -->
+    <color name="ascend_charcoal">#252923</color>
+    <color name="ascend_grey">#858B83</color>
+
+    <!-- Surface Colours -->
+    <color name="ascend_white">#FFFFFF</color>
+    <color name="ascend_card">#FFFFFF</color>
+    <color name="ascend_border">#E7E9E1</color>
+
+    <!-- Original Android Colours -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+</resources>

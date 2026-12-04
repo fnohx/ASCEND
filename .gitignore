@@ -1,0 +1,31 @@
+
+# Android Studio settings
+.idea/
+.idea_backup/
+*.iml
+
+# Gradle cache and build files
+.gradle/
+build/
+.kotlin/
+
+# Local machine configuration
+local.properties
+
+# Android generated files
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Signing keys and secrets
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+.env

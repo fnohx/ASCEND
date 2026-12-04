@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.ASCEND" parent="Theme.Material3.DayNight.NoActionBar">
+
+        <item name="colorPrimary">@color/ascend_sage</item>
+        <item name="colorOnPrimary">@color/ascend_white</item>
+
+        <item name="colorSecondary">@color/ascend_forest</item>
+        <item name="colorOnSecondary">@color/ascend_white</item>
+
+        <item name="android:colorBackground">@color/ascend_ivory</item>
+        <item name="colorSurface">@color/ascend_white</item>
+        <item name="colorOnSurface">@color/ascend_charcoal</item>
+
+        <item name="android:statusBarColor">@color/ascend_ivory</item>
+        <item name="android:navigationBarColor">@color/ascend_ivory</item>
+        <item name="android:windowLightStatusBar">true</item>
+
+    </style>
+
+</resources>

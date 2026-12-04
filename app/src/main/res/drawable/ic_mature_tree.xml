@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="280dp"
+    android:viewportWidth="240"
+    android:viewportHeight="280">
+    <!-- Tree trunk -->
+    <path
+        android:fillColor="#263D32"
+        android:pathData="M112,245 C114,215 111,190 116,164 C119,145 115,125 120,105 L130,105 C125,130 130,151 126,174 C122,201 129,222 128,245 Z" />
+
+    <!-- Left main branch -->
+    <path
+        android:fillColor="#263D32"
+        android:pathData="M117,172 C101,155 86,139 69,119 L76,111 C94,135 108,146 122,158 Z" />
+
+    <!-- Right main branch -->
+    <path
+        android:fillColor="#263D32"
+        android:pathData="M124,154 C141,135 157,116 172,94 L181,101 C164,126 147,148 128,168 Z" />
+
+    <!-- Upper left branch -->
+    <path
+        android:fillColor="#263D32"
+        android:pathData="M119,126 C104,107 96,89 91,68 L100,65 C107,87 113,103 125,116 Z" />
+
+    <!-- Upper right branch -->
+    <path
+        android:fillColor="#263D32"
+        android:pathData="M125,122 C137,101 144,80 148,59 L158,62 C154,87 144,112 131,136 Z" />
+
+    <!-- Left foliage -->
+    <path
+        android:fillColor="#879B83"
+        android:pathData="M71,119 C43,119 24,102 26,76 C51,72 73,85 81,108 C85,117 79,122 71,119 Z" />
+
+    <path
+        android:fillColor="#A5B49D"
+        android:pathData="M88,105 C62,91 58,67 72,46 C95,55 108,76 103,97 C101,106 95,109 88,105 Z" />
+
+    <path
+        android:fillColor="#879B83"
+        android:pathData="M51,145 C27,146 12,131 15,109 C37,106 55,118 61,136 C63,143 58,147 51,145 Z" />
+
+    <!-- Right foliage -->
+    <path
+        android:fillColor="#263D32"
+        android:pathData="M166,103 C174,77 195,64 218,70 C220,94 204,114 182,118 C172,120 163,114 166,103 Z" />
+
+    <path
+        android:fillColor="#496D56"
+        android:pathData="M151,78 C150,53 166,34 190,31 C199,53 188,76 169,86 C160,91 151,87 151,78 Z" />
+
+    <path
+        android:fillColor="#879B83"
+        android:pathData="M178,139 C188,116 211,106 231,115 C229,137 210,154 190,154 C180,154 174,148 178,139 Z" />
+
+    <!-- Upper crown -->
+    <path
+        android:fillColor="#496D56"
+        android:pathData="M104,65 C90,45 98,20 119,10 C138,25 140,49 124,67 C117,74 109,73 104,65 Z" />
+
+    <path
+        android:fillColor="#879B83"
+        android:pathData="M126,65 C125,41 143,23 166,25 C172,47 160,68 139,76 C131,79 125,73 126,65 Z" />
+
+    <!-- Ground -->
+    <path
+        android:fillColor="#879B83"
+        android:pathData="M43,249 C78,238 160,238 197,249 C165,261 76,261 43,249 Z" />
+
+</vector>
