@@ -30,13 +30,13 @@ public class DailyFlowView extends View {
             "18:00:00", "23:59:59"
     };
 
-    // Graph data
+    // Dynamic graph data
     private final int[] today = new int[5];
     private final int[] yesterday = new int[5];
 
-    // Example planned routine
+    // Temporary ideal progress across 24 hours
     private final int[] ideal = {
-            0, 0, 33, 67, 100
+            0, 25, 50, 75, 100
     };
 
     private int currentMinutes;
@@ -84,11 +84,8 @@ public class DailyFlowView extends View {
                 calendar.get(Calendar.HOUR_OF_DAY) * 60
                         + calendar.get(Calendar.MINUTE);
 
-        // Get current task completion percentage
-        currentProgress = databaseHelper.getProgressAtTime(
-                todayDate,
-                databaseHelper.getCurrentTime()
-        );
+        // Get current dynamic progress
+        currentProgress = databaseHelper.getTodayProgress();
 
         databaseHelper.close();
 
@@ -98,6 +95,7 @@ public class DailyFlowView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
+
         super.onDraw(canvas);
 
         float left = dp(34);
@@ -137,13 +135,17 @@ public class DailyFlowView extends View {
             );
         }
 
-        // Draw ideal routine
-        drawLineGraph(canvas, ideal, left, top,
-                width, height, "#929991", true, 5);
+        // Draw temporary ideal routine
+        drawLineGraph(
+                canvas, ideal, left, top,
+                width, height, "#929991", true, 5
+        );
 
         // Draw yesterday's progress
-        drawLineGraph(canvas, yesterday, left, top,
-                width, height, "#C49A52", true, 5);
+        drawLineGraph(
+                canvas, yesterday, left, top,
+                width, height, "#C49A52", true, 5
+        );
 
         // Count time points already passed
         int points = 0;
@@ -158,8 +160,10 @@ public class DailyFlowView extends View {
         }
 
         // Draw today's progress
-        drawLineGraph(canvas, today, left, top,
-                width, height, "#547FA5", false, points);
+        drawLineGraph(
+                canvas, today, left, top,
+                width, height, "#547FA5", false, points
+        );
 
         // Calculate NOW position across 24 hours
         float nowX = left + width *
@@ -217,13 +221,19 @@ public class DailyFlowView extends View {
                 nowX, nowY, dp(4), paint
         );
 
-        // Draw NOW label
+        // Keep NOW label inside the graph
+        float labelX = Math.max(
+                left + dp(18),
+                Math.min(nowX, right - dp(18))
+        );
+
+        // Draw NOW label background
         paint.setColor(Color.parseColor("#263D32"));
 
         canvas.drawRoundRect(
-                nowX - dp(18),
+                labelX - dp(18),
                 dp(2),
-                nowX + dp(18),
+                labelX + dp(18),
                 dp(22),
                 dp(5),
                 dp(5),
@@ -235,7 +245,7 @@ public class DailyFlowView extends View {
         paint.setTextAlign(Paint.Align.CENTER);
 
         canvas.drawText(
-                "NOW", nowX, dp(16), paint
+                "NOW", labelX, dp(16), paint
         );
 
         // Draw time labels
@@ -281,6 +291,7 @@ public class DailyFlowView extends View {
             );
 
         } else {
+
             paint.setPathEffect(null);
         }
 

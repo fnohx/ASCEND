@@ -9,18 +9,19 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.Calendar;
+import java.util.ArrayList;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "ascend.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
-    // Constructor
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
-    // Create the tasks table
+    // Create database
     @Override
     public void onCreate(SQLiteDatabase db) {
 
@@ -30,15 +31,24 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "task_date TEXT NOT NULL, " +
                 "completed INTEGER DEFAULT 0, " +
                 "completed_at TEXT, " +
+                "duration TEXT DEFAULT '', " +
                 "UNIQUE(task_name, task_date))";
 
         db.execSQL(query);
     }
 
+    // Upgrade database without deleting old data
     @Override
     public void onUpgrade(SQLiteDatabase db,
                           int oldVersion, int newVersion) {
-        // Future database upgrades
+
+        if (oldVersion < 2) {
+
+            db.execSQL(
+                    "ALTER TABLE tasks ADD COLUMN " +
+                            "duration TEXT DEFAULT ''"
+            );
+        }
     }
 
     // Get today's date
@@ -50,6 +60,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return format.format(new Date());
     }
 
+    // Get yesterday's date
+    public String getYesterdayDate() {
+
+        Calendar calendar = Calendar.getInstance();
+
+        calendar.add(Calendar.DATE, -1);
+
+        SimpleDateFormat format =
+                new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+
+        return format.format(calendar.getTime());
+    }
+
     // Get current time
     public String getCurrentTime() {
 
@@ -59,53 +82,134 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return format.format(new Date());
     }
 
-    // Create a daily task if it does not exist
+    // Support existing dashboard
     public void addTask(String taskName) {
+
+        addTask(taskName, "");
+    }
+
+    // Add a customizable task
+    public boolean addTask(String taskName, String duration) {
+
+        taskName = taskName.trim();
+
+        if (taskName.isEmpty()) {
+            return false;
+        }
 
         SQLiteDatabase db = getWritableDatabase();
 
-        String query = "INSERT OR IGNORE INTO tasks " +
-                "(task_name, task_date, completed) " +
-                "VALUES (?, ?, 0)";
+        android.content.ContentValues values =
+                new android.content.ContentValues();
+
+        values.put("task_name", taskName);
+        values.put("task_date", getTodayDate());
+        values.put("duration", duration.trim());
+        values.put("completed", 0);
+
+        long result = db.insertWithOnConflict(
+                "tasks",
+                null,
+                values,
+                SQLiteDatabase.CONFLICT_IGNORE
+        );
+
+        return result != -1;
+    }
+
+    // Edit an existing task
+    public boolean editTask(int id,
+                            String taskName,
+                            String duration) {
+
+        taskName = taskName.trim();
+
+        if (taskName.isEmpty()) {
+            return false;
+        }
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        android.content.ContentValues values =
+                new android.content.ContentValues();
+
+        values.put("task_name", taskName);
+        values.put("duration", duration.trim());
+
+        int result = db.updateWithOnConflict(
+                "tasks",
+                values,
+                "id = ? AND task_date = ?",
+                new String[]{
+                        String.valueOf(id),
+                        getTodayDate()
+                },
+                SQLiteDatabase.CONFLICT_IGNORE
+        );
+
+        return result > 0;
+    }
+
+    // Delete a task
+    public void deleteTask(int id) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        db.delete(
+                "tasks",
+                "id = ? AND task_date = ?",
+                new String[]{
+                        String.valueOf(id),
+                        getTodayDate()
+                }
+        );
+    }
+
+    // Save completion using task ID
+    public void updateTask(int id, boolean completed) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        String query = "UPDATE tasks " +
+                "SET completed = ?, completed_at = ? " +
+                "WHERE id = ? AND task_date = ?";
 
         db.execSQL(query, new Object[]{
-                taskName, getTodayDate()
+                completed ? 1 : 0,
+                completed ? getCurrentTime() : null,
+                id,
+                getTodayDate()
         });
     }
 
-    // Save task completion
-    public void updateTask(String taskName, boolean completed) {
+    // Support existing dashboard
+    public void updateTask(String taskName,
+                           boolean completed) {
 
         SQLiteDatabase db = getWritableDatabase();
-
-        int status = 0;
-        String time = null;
-
-        if (completed) {
-            status = 1;
-            time = getCurrentTime();
-        }
 
         String query = "UPDATE tasks " +
                 "SET completed = ?, completed_at = ? " +
                 "WHERE task_name = ? AND task_date = ?";
 
         db.execSQL(query, new Object[]{
-                status, time, taskName, getTodayDate()
+                completed ? 1 : 0,
+                completed ? getCurrentTime() : null,
+                taskName,
+                getTodayDate()
         });
     }
 
-    // Check whether a task is completed
+    // Check task completion
     public boolean isTaskCompleted(String taskName) {
 
         SQLiteDatabase db = getReadableDatabase();
 
-        String query = "SELECT completed FROM tasks " +
-                "WHERE task_name = ? AND task_date = ?";
-
-        Cursor cursor = db.rawQuery(query, new String[]{
-                taskName, getTodayDate()
-        });
+        Cursor cursor = db.rawQuery(
+                "SELECT completed FROM tasks " +
+                        "WHERE task_name = ? AND task_date = ?",
+                new String[]{taskName, getTodayDate()}
+        );
 
         boolean completed = false;
 
@@ -118,22 +222,84 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return completed;
     }
 
-    // Get yesterday's date
-    public String getYesterdayDate() {
+    // Retrieve all today's tasks
+    public Cursor getTodayTasks() {
 
-        java.util.Calendar calendar =
-                java.util.Calendar.getInstance();
+        SQLiteDatabase db = getReadableDatabase();
 
-        calendar.add(java.util.Calendar.DATE, -1);
-
-        SimpleDateFormat format =
-                new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-
-        return format.format(calendar.getTime());
+        return db.rawQuery(
+                "SELECT id, task_name, duration, completed " +
+                        "FROM tasks WHERE task_date = ? " +
+                        "ORDER BY id ASC",
+                new String[]{getTodayDate()}
+        );
     }
 
-    // Calculate progress at a particular time
+    // Count total tasks for a date
+    public int getTotalTasks(String date) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT COUNT(*) FROM tasks " +
+                        "WHERE task_date = ?",
+                new String[]{date}
+        );
+
+        int total = 0;
+
+        if (cursor.moveToFirst()) {
+            total = cursor.getInt(0);
+        }
+
+        cursor.close();
+
+        return total;
+    }
+
+    // Count today's completed tasks
+    public int getCompletedTasks() {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT COUNT(*) FROM tasks " +
+                        "WHERE task_date = ? AND completed = 1",
+                new String[]{getTodayDate()}
+        );
+
+        int completed = 0;
+
+        if (cursor.moveToFirst()) {
+            completed = cursor.getInt(0);
+        }
+
+        cursor.close();
+
+        return completed;
+    }
+
+    // Calculate today's overall progress
+    public int getTodayProgress() {
+
+        int total = getTotalTasks(getTodayDate());
+        int completed = getCompletedTasks();
+
+        if (total == 0) {
+            return 0;
+        }
+
+        return Math.round(completed * 100f / total);
+    }
+
+    // Calculate graph progress dynamically
     public int getProgressAtTime(String date, String time) {
+
+        int total = getTotalTasks(date);
+
+        if (total == 0) {
+            return 0;
+        }
 
         SQLiteDatabase db = getReadableDatabase();
 
@@ -142,9 +308,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "AND completed = 1 " +
                 "AND completed_at <= ?";
 
-        Cursor cursor = db.rawQuery(query, new String[]{
-                date, time
-        });
+        Cursor cursor = db.rawQuery(
+                query,
+                new String[]{date, time}
+        );
 
         int completedTasks = 0;
 
@@ -154,7 +321,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         cursor.close();
 
-        return Math.round(completedTasks * 100f / 3);
+        return Math.round(completedTasks * 100f / total);
     }
-
 }
