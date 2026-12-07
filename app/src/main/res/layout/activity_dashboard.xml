@@ -135,7 +135,7 @@
                     android:layout_height="6dp"
                     android:layout_marginTop="13dp"
                     android:max="100"
-                    android:progress="65"
+                    android:progress="0"
                     android:progressTint="#496D56"
                     android:progressBackgroundTint="#CFD5C9" />
 
@@ -521,7 +521,8 @@
                     android:layout_marginStart="10dp"
                     android:padding="7dp"
                     android:background="#F5F4EC"
-                    android:src="@drawable/ic_mature_tree"
+                    android:src="@drawable/ic_seedling"
+                    android:id="@+id/growthTreeImage"
                     android:scaleType="fitCenter"
                     android:visibility="visible"
                     android:contentDescription="ASCEND growth tree" />

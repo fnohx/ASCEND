@@ -5,117 +5,228 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.DashPathEffect;
 import android.util.AttributeSet;
 import android.view.View;
 
+import java.util.Calendar;
+
 public class DailyFlowView extends View {
 
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint paint =
+            new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    private final DatabaseHelper databaseHelper;
+
+    // Graph time labels - full 24 hours
+    private final String[] times = {
+            "12 AM", "6 AM", "12 PM",
+            "6 PM", "12 AM"
+    };
+
+    // Database time format
+    private final String[] sqlTimes = {
+            "00:00:00", "06:00:00", "12:00:00",
+            "18:00:00", "23:59:59"
+    };
+
+    // Graph data
+    private final int[] today = new int[5];
+    private final int[] yesterday = new int[5];
+
+    // Example planned routine
+    private final int[] ideal = {
+            0, 0, 33, 67, 100
+    };
+
+    private int currentMinutes;
+    private int currentProgress;
 
     public DailyFlowView(Context context) {
-        super(context);
+        this(context, null);
     }
 
     public DailyFlowView(Context context, AttributeSet attrs) {
         super(context, attrs);
+
+        databaseHelper = new DatabaseHelper(context);
+
+        refreshData();
     }
 
-    public DailyFlowView(Context context, AttributeSet attrs, int defStyleAttr) {
-        super(context, attrs, defStyleAttr);
-    }
-
+    // Convert dp into pixels
     private float dp(float value) {
-        return value * getResources().getDisplayMetrics().density;
+        return value *
+                getResources().getDisplayMetrics().density;
+    }
+
+    // Retrieve actual progress from SQLite
+    public void refreshData() {
+
+        String todayDate = databaseHelper.getTodayDate();
+        String yesterdayDate = databaseHelper.getYesterdayDate();
+
+        for (int i = 0; i < times.length; i++) {
+
+            today[i] = databaseHelper.getProgressAtTime(
+                    todayDate, sqlTimes[i]
+            );
+
+            yesterday[i] = databaseHelper.getProgressAtTime(
+                    yesterdayDate, sqlTimes[i]
+            );
+        }
+
+        // Get current device time
+        Calendar calendar = Calendar.getInstance();
+
+        currentMinutes =
+                calendar.get(Calendar.HOUR_OF_DAY) * 60
+                        + calendar.get(Calendar.MINUTE);
+
+        // Get current task completion percentage
+        currentProgress = databaseHelper.getProgressAtTime(
+                todayDate,
+                databaseHelper.getCurrentTime()
+        );
+
+        databaseHelper.close();
+
+        // Redraw the graph
+        invalidate();
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
 
-        float left = dp(20);
-        float right = getWidth() - dp(20);
-        float top = dp(28);
+        float left = dp(34);
+        float right = getWidth() - dp(24);
+        float top = dp(30);
         float bottom = getHeight() - dp(30);
 
         float width = right - left;
         float height = bottom - top;
-        float center = top + height / 2;
 
-        // Horizontal grid lines
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(dp(1));
-        paint.setColor(Color.parseColor("#DDE2D8"));
-        paint.setPathEffect(null);
-
-        for (int i = 0; i <= 4; i++) {
-            float y = top + (height / 4) * i;
-            canvas.drawLine(left, y, right, y, paint);
+        if (width <= 0 || height <= 0) {
+            return;
         }
 
-        // Ideal routine baseline
-        paint.setColor(Color.parseColor("#929991"));
-        paint.setStrokeWidth(dp(1.5f));
-        paint.setPathEffect(
-                new DashPathEffect(new float[]{dp(5), dp(5)}, 0)
-        );
+        // Draw horizontal grid lines
+        paint.setPathEffect(null);
+        paint.setStrokeWidth(dp(1));
+        paint.setTextSize(dp(9));
+        paint.setTextAlign(Paint.Align.RIGHT);
 
-        canvas.drawLine(left, center, right, center, paint);
+        for (int i = 0; i <= 4; i++) {
 
-        // Yesterday's routine
-        float[] yesterday = {
-                0.50f, 0.70f, 0.35f,
-                0.60f, 0.30f, 0.50f
-        };
+            float y = top + height * i / 4;
+            int percentage = 100 - i * 25;
 
-        drawCurve(canvas, yesterday, left, top,
-                width, height, 5,
-                "#C49A52", true);
+            paint.setColor(Color.parseColor("#DDE2D8"));
 
-        // Today's routine
-        float[] today = {
-                0.50f, 0.25f, 0.65f, 0.20f
-        };
+            canvas.drawLine(left, y, right, y, paint);
 
-        drawCurve(canvas, today, left, top,
-                width, height, 5,
-                "#547FA5", false);
+            paint.setColor(Color.parseColor("#66796D"));
 
-        // Current position
-        float nowX = left + width * 3 / 5;
-        float nowY = top + height * today[today.length - 1];
+            canvas.drawText(
+                    percentage + "%",
+                    left - dp(4),
+                    y + dp(3),
+                    paint
+            );
+        }
 
-        paint.setStyle(Paint.Style.STROKE);
+        // Draw ideal routine
+        drawLineGraph(canvas, ideal, left, top,
+                width, height, "#929991", true, 5);
+
+        // Draw yesterday's progress
+        drawLineGraph(canvas, yesterday, left, top,
+                width, height, "#C49A52", true, 5);
+
+        // Count time points already passed
+        int points = 0;
+
+        for (int i = 0; i < 5; i++) {
+
+            int pointTime = i * 360;
+
+            if (pointTime <= currentMinutes) {
+                points++;
+            }
+        }
+
+        // Draw today's progress
+        drawLineGraph(canvas, today, left, top,
+                width, height, "#547FA5", false, points);
+
+        // Calculate NOW position across 24 hours
+        float nowX = left + width *
+                currentMinutes / 1440f;
+
+        float nowY = bottom -
+                height * currentProgress / 100f;
+
+        // Connect last recorded point to NOW
+        if (points > 0) {
+
+            float lastX = left +
+                    width * (points - 1) / 4f;
+
+            float lastY = bottom -
+                    height * today[points - 1] / 100f;
+
+            paint.setColor(
+                    Color.parseColor("#547FA5")
+            );
+
+            paint.setStrokeWidth(dp(2.5f));
+
+            canvas.drawLine(
+                    lastX, lastY, nowX, nowY, paint
+            );
+        }
+
+        // Draw vertical NOW line
         paint.setColor(Color.parseColor("#879B83"));
         paint.setStrokeWidth(dp(1));
 
         paint.setPathEffect(
-                new DashPathEffect(new float[]{dp(4), dp(4)}, 0)
+                new DashPathEffect(
+                        new float[]{dp(4), dp(4)}, 0
+                )
         );
 
-        canvas.drawLine(nowX, top, nowX, bottom, paint);
+        canvas.drawLine(
+                nowX, top, nowX, bottom, paint
+        );
 
-        // Current position dot
         paint.setPathEffect(null);
-        paint.setStyle(Paint.Style.FILL);
+
+        // Draw current progress dot
         paint.setColor(Color.WHITE);
 
-        canvas.drawCircle(nowX, nowY, dp(6), paint);
+        canvas.drawCircle(
+                nowX, nowY, dp(6), paint
+        );
 
         paint.setColor(Color.parseColor("#547FA5"));
-        canvas.drawCircle(nowX, nowY, dp(4), paint);
 
-        // NOW label
+        canvas.drawCircle(
+                nowX, nowY, dp(4), paint
+        );
+
+        // Draw NOW label
         paint.setColor(Color.parseColor("#263D32"));
 
         canvas.drawRoundRect(
-                nowX - dp(20),
+                nowX - dp(18),
                 dp(2),
-                nowX + dp(20),
+                nowX + dp(18),
                 dp(22),
-                dp(6),
-                dp(6),
+                dp(5),
+                dp(5),
                 paint
         );
 
@@ -123,19 +234,18 @@ public class DailyFlowView extends View {
         paint.setTextSize(dp(10));
         paint.setTextAlign(Paint.Align.CENTER);
 
-        canvas.drawText("NOW", nowX, dp(16), paint);
+        canvas.drawText(
+                "NOW", nowX, dp(16), paint
+        );
 
-        // Time labels
-        String[] times = {
-                "6 AM", "9 AM", "12 PM",
-                "3 PM", "6 PM", "9 PM"
-        };
-
+        // Draw time labels
         paint.setColor(Color.parseColor("#66796D"));
         paint.setTextSize(dp(9));
+        paint.setTextAlign(Paint.Align.CENTER);
 
         for (int i = 0; i < times.length; i++) {
-            float x = left + width * i / (times.length - 1);
+
+            float x = left + width * i / 4f;
 
             canvas.drawText(
                     times[i],
@@ -146,57 +256,50 @@ public class DailyFlowView extends View {
         }
     }
 
-    private void drawCurve(
+    // Draw graph using straight lines
+    private void drawLineGraph(
             Canvas canvas,
-            float[] values,
+            int[] values,
             float left,
             float top,
             float width,
             float height,
-            int intervals,
             String color,
-            boolean dashed
+            boolean dashed,
+            int points
     ) {
 
-        Path path = new Path();
-
-        float step = width / intervals;
-
-        path.moveTo(left, top + values[0] * height);
-
-        for (int i = 1; i < values.length; i++) {
-
-            float previousX = left + step * (i - 1);
-            float previousY = top + values[i - 1] * height;
-
-            float currentX = left + step * i;
-            float currentY = top + values[i] * height;
-
-            float middleX = (previousX + currentX) / 2;
-
-            path.cubicTo(
-                    middleX, previousY,
-                    middleX, currentY,
-                    currentX, currentY
-            );
-        }
-
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(dp(dashed ? 2 : 2.8f));
-        paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setColor(Color.parseColor(color));
+        paint.setStrokeWidth(dp(2.5f));
 
         if (dashed) {
+
             paint.setPathEffect(
                     new DashPathEffect(
-                            new float[]{dp(4), dp(5)}, 0
+                            new float[]{dp(4), dp(4)}, 0
                     )
             );
+
         } else {
             paint.setPathEffect(null);
         }
 
-        canvas.drawPath(path, paint);
+        for (int i = 1; i < points; i++) {
+
+            float x1 = left + width * (i - 1) / 4f;
+            float x2 = left + width * i / 4f;
+
+            float y1 = top + height *
+                    (100 - values[i - 1]) / 100f;
+
+            float y2 = top + height *
+                    (100 - values[i]) / 100f;
+
+            canvas.drawLine(
+                    x1, y1, x2, y2, paint
+            );
+        }
+
         paint.setPathEffect(null);
     }
 }

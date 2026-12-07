@@ -1,3 +1,4 @@
+
 package com.ascend.app;
 
 import android.content.Intent;
@@ -29,6 +30,7 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
+        // Prevent overlap with system bars
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (view, insets) -> {
 
@@ -47,107 +49,78 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
+        // Connect Java variables with XML elements
         ivSeedling = findViewById(R.id.ivSeedling);
         tvLogo = findViewById(R.id.tvLogo);
         tvTagline = findViewById(R.id.tvTagline);
 
-        ivSeedling.setImageResource(R.drawable.ic_seedling);
-        ivSeedling.setScaleX(0.25f);
-        ivSeedling.setScaleY(0.25f);
-        ivSeedling.setAlpha(0f);
-
+        // Hide the logo and tagline initially
         tvLogo.setAlpha(0f);
         tvTagline.setAlpha(0f);
-
-        tvLogo.setTranslationY(12f);
-        tvTagline.setTranslationY(12f);
 
         startGrowthAnimation();
     }
 
     private void startGrowthAnimation() {
 
-        ivSeedling.animate()
-                .alpha(1f)
-                .scaleX(0.40f)
-                .scaleY(0.40f)
-                .setDuration(900)
-                .withEndAction(() -> {
+        // Stage 1: Seedling
+        ivSeedling.setImageResource(R.drawable.ic_seedling);
+        ivSeedling.setScaleX(0.4f);
+        ivSeedling.setScaleY(0.4f);
 
-                    handler.postDelayed(() -> {
+        // Stage 2: Sapling after 1 second
+        handler.postDelayed(() -> {
 
-                        growTo(
-                                R.drawable.ic_sapling,
-                                0.68f,
-                                () -> handler.postDelayed(() -> {
+            ivSeedling.setImageResource(R.drawable.ic_sapling);
 
-                                    growTo(
-                                            R.drawable.ic_mature_tree,
-                                            1.0f,
-                                            this::revealBrand
-                                    );
+            ivSeedling.animate()
+                    .scaleX(0.7f)
+                    .scaleY(0.7f)
+                    .setDuration(500)
+                    .start();
 
-                                }, 400)
-                        );
+        }, 1000);
 
-                    }, 500);
-                })
-                .start();
-    }
+        // Stage 3: Mature tree after 2 seconds
+        handler.postDelayed(() -> {
 
-    private void growTo(
-            int drawable,
-            float finalScale,
-            Runnable onComplete
-    ) {
+            ivSeedling.setImageResource(R.drawable.ic_mature_tree);
 
-        ivSeedling.animate()
-                .alpha(0f)
-                .scaleX(finalScale * 0.75f)
-                .scaleY(finalScale * 0.75f)
-                .setDuration(350)
-                .withEndAction(() -> {
+            ivSeedling.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(500)
+                    .start();
 
-                    ivSeedling.setImageResource(drawable);
+        }, 2000);
 
-                    ivSeedling.animate()
-                            .alpha(1f)
-                            .scaleX(finalScale)
-                            .scaleY(finalScale)
-                            .setDuration(850)
-                            .withEndAction(onComplete)
-                            .start();
-                })
-                .start();
-    }
+        // Stage 4: Reveal brand after 3 seconds
+        handler.postDelayed(() -> {
 
-    private void revealBrand() {
+            tvLogo.animate()
+                    .alpha(1f)
+                    .setDuration(500)
+                    .start();
 
-        tvLogo.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setDuration(900)
-                .withEndAction(() -> {
+            tvTagline.animate()
+                    .alpha(1f)
+                    .setDuration(500)
+                    .start();
 
-                    tvTagline.animate()
-                            .alpha(1f)
-                            .translationY(0f)
-                            .setDuration(900)
-                            .withEndAction(() -> {
+        }, 3000);
 
-                                handler.postDelayed(() -> {
-                                    startActivity(new Intent(
-                                            MainActivity.this,
-                                            DashboardActivity.class
-                                    ));
+        // Stage 5: Open dashboard after 4 seconds
+        handler.postDelayed(() -> {
 
-                                    finish();
+            Intent intent = new Intent(
+                    MainActivity.this,
+                    DashboardActivity.class
+            );
 
-                                }, 700);
-                            })
-                            .start();
-                })
-                .start();
+            startActivity(intent);
+            finish();
+
+        }, 4000);
     }
 
     @Override
