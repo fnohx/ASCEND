@@ -4,6 +4,7 @@ package com.ascend.app;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.widget.TextView;
@@ -36,15 +37,21 @@ public class FocusActivity extends AppCompatActivity {
     private CountDownTimer countDownTimer;
 
     private FocusDatabaseHelper focusDatabase;
+    private SharedPreferences preferences;
+
+    private static final String PREF_NAME = "ascend_focus_timer";
+
+    private static final int IDLE = 0;
+    private static final int RUNNING = 1;
+    private static final int PAUSED = 2;
+    private static final int COMPLETED = 3;
 
     private long totalTime = 25 * 60 * 1000L;
     private long timeLeft = totalTime;
+    private long endTime = 0;
 
-    private boolean isRunning = false;
+    private int timerState = IDLE;
     private int currentMode = 0;
-
-    private int focusMinutes = 0;
-    private int completedSessions = 0;
 
     private final int green = Color.parseColor("#496D56");
     private final int cream = Color.parseColor("#E8EADF");
@@ -57,6 +64,11 @@ public class FocusActivity extends AppCompatActivity {
         setContentView(R.layout.activity_focus);
 
         focusDatabase = new FocusDatabaseHelper(this);
+
+        preferences = getSharedPreferences(
+                PREF_NAME,
+                MODE_PRIVATE
+        );
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main),
@@ -91,7 +103,6 @@ public class FocusActivity extends AppCompatActivity {
         startPauseButton = findViewById(R.id.startPauseButton);
         resetTimerButton = findViewById(R.id.resetTimerButton);
 
-        // Open Focus Analytics
         findViewById(R.id.analyticsButton).setOnClickListener(v -> {
 
             Intent intent = new Intent(
@@ -110,7 +121,7 @@ public class FocusActivity extends AppCompatActivity {
 
         startPauseButton.setOnClickListener(v -> {
 
-            if (isRunning) {
+            if (timerState == RUNNING) {
                 pauseTimer();
             } else {
                 startTimer();
@@ -119,105 +130,265 @@ public class FocusActivity extends AppCompatActivity {
         });
 
         resetTimerButton.setOnClickListener(v -> resetTimer());
+    }
 
-        selectMode(0);
+    @Override
+    protected void onStart() {
+        super.onStart();
 
-        updateStatistics();
+        restoreTimerState();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
 
-        if (focusDatabase != null) {
-            updateStatistics();
+        updateStatistics();
+    }
+
+    private long getModeDuration(int mode) {
+
+        if (mode == 1) {
+            return 5 * 60 * 1000L;
+        }
+
+        if (mode == 2) {
+            return 15 * 60 * 1000L;
+        }
+
+        return 25 * 60 * 1000L;
+    }
+
+    private void saveTimerState() {
+
+        preferences.edit()
+                .putInt("currentMode", currentMode)
+                .putInt("timerState", timerState)
+                .putLong("timeLeft", timeLeft)
+                .putLong("endTime", endTime)
+                .commit();
+    }
+
+    private void restoreTimerState() {
+
+        cancelCountdown();
+
+        currentMode = preferences.getInt("currentMode", 0);
+
+        totalTime = getModeDuration(currentMode);
+
+        timerState = preferences.getInt("timerState", IDLE);
+
+        timeLeft = preferences.getLong("timeLeft", totalTime);
+
+        endTime = preferences.getLong("endTime", 0);
+
+        timeLeft = Math.max(0, Math.min(timeLeft, totalTime));
+
+        updateModeButtons();
+
+        if (timerState == RUNNING) {
+
+            timeLeft = Math.max(
+                    0,
+                    Math.min(
+                            totalTime,
+                            endTime - System.currentTimeMillis()
+                    )
+            );
+
+            if (timeLeft <= 0) {
+
+                finishTimer();
+
+            } else {
+
+                updateTimerDisplay();
+                updateTimerStatus();
+                launchCountdown();
+            }
+
+        } else {
+
+            updateTimerDisplay();
+            updateTimerStatus();
         }
     }
 
     private void selectMode(int mode) {
 
-        cancelTimer();
+        cancelCountdown();
 
         currentMode = mode;
 
-        if (mode == 0) {
-
-            totalTime = 25 * 60 * 1000L;
-
-        } else if (mode == 1) {
-
-            totalTime = 5 * 60 * 1000L;
-
-        } else {
-
-            totalTime = 15 * 60 * 1000L;
-        }
+        totalTime = getModeDuration(mode);
 
         timeLeft = totalTime;
 
+        endTime = 0;
+
+        timerState = IDLE;
+
+        saveTimerState();
+
         updateModeButtons();
         updateTimerDisplay();
-        updateIdleStatus();
+        updateTimerStatus();
     }
 
     private void startTimer() {
+
+        cancelCountdown();
 
         if (timeLeft <= 0) {
             timeLeft = totalTime;
         }
 
-        isRunning = true;
+        timerState = RUNNING;
 
-        startPauseButton.setText("Pause");
+        endTime = System.currentTimeMillis() + timeLeft;
 
-        if (currentMode == 0) {
+        saveTimerState();
 
-            timerStatus.setText("STAY FOCUSED");
+        updateTimerStatus();
+        updateTimerDisplay();
 
-        } else {
+        launchCountdown();
+    }
 
-            timerStatus.setText("TAKE A BREAK");
-        }
+    private void launchCountdown() {
+
+        cancelCountdown();
 
         countDownTimer = new CountDownTimer(timeLeft, 1000) {
 
             @Override
             public void onTick(long millisUntilFinished) {
 
-                timeLeft = millisUntilFinished;
+                timeLeft = Math.max(
+                        0,
+                        Math.min(
+                                totalTime,
+                                endTime - System.currentTimeMillis()
+                        )
+                );
+
                 updateTimerDisplay();
+
+                if (timeLeft <= 0) {
+                    finishTimer();
+                }
             }
 
             @Override
             public void onFinish() {
 
-                timeLeft = 0;
-                isRunning = false;
-                countDownTimer = null;
-
-                updateTimerDisplay();
-
-                if (currentMode == 0) {
-
-                    saveCompletedSession();
-
-                    timerStatus.setText("SESSION COMPLETE");
-
-                } else {
-
-                    timerStatus.setText("BREAK COMPLETE");
-
-                    Toast.makeText(
-                            FocusActivity.this,
-                            "Break finished. Ready to focus?",
-                            Toast.LENGTH_LONG
-                    ).show();
+                if (timerState != RUNNING) {
+                    return;
                 }
 
-                startPauseButton.setText("Start again");
+                timeLeft = Math.max(
+                        0,
+                        Math.min(
+                                totalTime,
+                                endTime - System.currentTimeMillis()
+                        )
+                );
+
+                if (timeLeft > 0) {
+                    launchCountdown();
+                } else {
+                    finishTimer();
+                }
             }
 
         }.start();
+    }
+
+    private void finishTimer() {
+
+        if (timerState != RUNNING) {
+            return;
+        }
+
+        cancelCountdown();
+
+        timeLeft = 0;
+
+        endTime = 0;
+
+        timerState = COMPLETED;
+
+        saveTimerState();
+
+        updateTimerDisplay();
+        updateTimerStatus();
+
+        if (currentMode == 0) {
+
+            saveCompletedSession();
+
+        } else {
+
+            Toast.makeText(
+                    this,
+                    "Break finished. Ready to focus?",
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+    }
+
+    private void pauseTimer() {
+
+        timeLeft = Math.max(
+                0,
+                Math.min(
+                        totalTime,
+                        endTime - System.currentTimeMillis()
+                )
+        );
+
+        if (timeLeft <= 0) {
+            finishTimer();
+            return;
+        }
+
+        cancelCountdown();
+
+        timerState = PAUSED;
+
+        endTime = 0;
+
+        saveTimerState();
+
+        updateTimerDisplay();
+        updateTimerStatus();
+    }
+
+    private void resetTimer() {
+
+        cancelCountdown();
+
+        timeLeft = totalTime;
+
+        endTime = 0;
+
+        timerState = IDLE;
+
+        saveTimerState();
+
+        updateTimerDisplay();
+        updateTimerStatus();
+    }
+
+    private void cancelCountdown() {
+
+        if (countDownTimer != null) {
+
+            countDownTimer.cancel();
+
+            countDownTimer = null;
+        }
     }
 
     private void saveCompletedSession() {
@@ -233,7 +404,7 @@ public class FocusActivity extends AppCompatActivity {
             if (saved) {
 
                 Toast.makeText(
-                        FocusActivity.this,
+                        this,
                         "Great work! Focus session saved.",
                         Toast.LENGTH_LONG
                 ).show();
@@ -241,7 +412,7 @@ public class FocusActivity extends AppCompatActivity {
             } else {
 
                 Toast.makeText(
-                        FocusActivity.this,
+                        this,
                         "Unable to save focus session.",
                         Toast.LENGTH_LONG
                 ).show();
@@ -250,43 +421,11 @@ public class FocusActivity extends AppCompatActivity {
         } catch (Exception e) {
 
             Toast.makeText(
-                    FocusActivity.this,
+                    this,
                     "Error saving focus session.",
                     Toast.LENGTH_LONG
             ).show();
         }
-    }
-
-    private void pauseTimer() {
-
-        cancelTimer();
-
-        startPauseButton.setText("Resume");
-
-        timerStatus.setText("PAUSED");
-    }
-
-    private void resetTimer() {
-
-        cancelTimer();
-
-        timeLeft = totalTime;
-
-        updateTimerDisplay();
-
-        updateIdleStatus();
-    }
-
-    private void cancelTimer() {
-
-        if (countDownTimer != null) {
-
-            countDownTimer.cancel();
-
-            countDownTimer = null;
-        }
-
-        isRunning = false;
     }
 
     private void updateTimerDisplay() {
@@ -313,19 +452,48 @@ public class FocusActivity extends AppCompatActivity {
         timerProgress.setProgressCompat(progress, true);
     }
 
-    private void updateIdleStatus() {
+    private void updateTimerStatus() {
 
-        if (currentMode == 0) {
+        if (timerState == RUNNING) {
 
-            timerStatus.setText("TIME TO FOCUS");
+            startPauseButton.setText("Pause");
 
-            startPauseButton.setText("Start focusing");
+            timerStatus.setText(
+                    currentMode == 0
+                            ? "STAY FOCUSED"
+                            : "TAKE A BREAK"
+            );
+
+        } else if (timerState == PAUSED) {
+
+            startPauseButton.setText("Resume");
+
+            timerStatus.setText("PAUSED");
+
+        } else if (timerState == COMPLETED) {
+
+            startPauseButton.setText("Start again");
+
+            timerStatus.setText(
+                    currentMode == 0
+                            ? "SESSION COMPLETE"
+                            : "BREAK COMPLETE"
+            );
 
         } else {
 
-            timerStatus.setText("TIME TO REST");
+            if (currentMode == 0) {
 
-            startPauseButton.setText("Start break");
+                timerStatus.setText("TIME TO FOCUS");
+
+                startPauseButton.setText("Start focusing");
+
+            } else {
+
+                timerStatus.setText("TIME TO REST");
+
+                startPauseButton.setText("Start break");
+            }
         }
     }
 
@@ -365,9 +533,9 @@ public class FocusActivity extends AppCompatActivity {
 
     private void updateStatistics() {
 
-        focusMinutes = focusDatabase.getTodayFocusMinutes();
+        int focusMinutes = focusDatabase.getTodayFocusMinutes();
 
-        completedSessions = focusDatabase.getTodaySessionCount();
+        int completedSessions = focusDatabase.getTodaySessionCount();
 
         focusMinutesText.setText(
                 focusMinutes + " min"
@@ -379,9 +547,17 @@ public class FocusActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStop() {
+
+        cancelCountdown();
+
+        super.onStop();
+    }
+
+    @Override
     protected void onDestroy() {
 
-        cancelTimer();
+        cancelCountdown();
 
         if (focusDatabase != null) {
             focusDatabase.close();

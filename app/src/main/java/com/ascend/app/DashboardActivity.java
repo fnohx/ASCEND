@@ -2,6 +2,7 @@
 package com.ascend.app;
 
 import android.os.Bundle;
+import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Paint;
 import android.view.View;
@@ -96,7 +97,17 @@ public class DashboardActivity extends AppCompatActivity {
 
         // Connect SQLite database
         databaseHelper = new DatabaseHelper(this);
+        // Open Focus Timer
+        findViewById(R.id.openFocusButton)
+                .setOnClickListener(view -> {
 
+                    Intent intent = new Intent(
+                            DashboardActivity.this,
+                            FocusActivity.class
+                    );
+
+                    startActivity(intent);
+                });
         // Add task button
         findViewById(R.id.addTaskButton).setOnClickListener(view -> {
 
