@@ -118,14 +118,15 @@ public class DashboardActivity extends AppCompatActivity {
         databaseHelper = new DatabaseHelper(this);
 
 
-        findViewById(R.id.settingsButton)
-                .setOnClickListener(view -> {
+        findViewById(R.id.discoverButton).setOnClickListener(view -> {
 
-                    startActivity(new android.content.Intent(
-                            DashboardActivity.this,
-                            SettingsActivity.class
-                    ));
-                });
+            startActivity(new android.content.Intent(DashboardActivity.this, DiscoverActivity.class));
+        });
+
+        findViewById(R.id.settingsButton).setOnClickListener(view -> {
+
+            startActivity(new android.content.Intent(DashboardActivity.this, SettingsActivity.class));
+        });
 
 
         findViewById(R.id.dashboardProfileIcon).setOnClickListener(view -> {

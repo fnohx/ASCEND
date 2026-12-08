@@ -364,6 +364,17 @@
             app:cornerRadius="12dp" />
 
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/discoverButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:text="Discover"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            app:backgroundTint="#496D56"
+            app:cornerRadius="12dp" />
+
         <!-- GROWTH SECTION -->
         <TextView
             android:layout_width="wrap_content"
