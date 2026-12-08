@@ -8,48 +8,78 @@ public class Task {
     private String duration;
     private boolean completed;
 
-    // Constructor
+    // Scheduling information
+    private String scheduledTime;
+    private int routineId;
+
+    // Constructor for existing dashboard
     public Task(int id, String name,
                 String duration, boolean completed) {
+
+        this(id, name, duration, completed, "", 0);
+    }
+
+    // Constructor for scheduled tasks
+    public Task(int id, String name,
+                String duration, boolean completed,
+                String scheduledTime, int routineId) {
 
         this.id = id;
         this.name = name;
         this.duration = duration;
         this.completed = completed;
+        this.scheduledTime = scheduledTime;
+        this.routineId = routineId;
     }
 
-    // Get task ID
+    // Getters
     public int getId() {
         return id;
     }
 
-    // Get task name
     public String getName() {
         return name;
     }
 
-    // Get task duration
     public String getDuration() {
         return duration;
     }
 
-    // Get completion status
     public boolean isCompleted() {
         return completed;
     }
 
-    // Change task name
+    public String getScheduledTime() {
+        return scheduledTime;
+    }
+
+    public int getRoutineId() {
+        return routineId;
+    }
+
+    // Check whether task is recurring
+    public boolean isRecurring() {
+        return routineId > 0;
+    }
+
+    // Setters
     public void setName(String name) {
         this.name = name;
     }
 
-    // Change task duration
     public void setDuration(String duration) {
         this.duration = duration;
     }
 
-    // Change completion status
     public void setCompleted(boolean completed) {
         this.completed = completed;
+    }
+
+    public void setScheduledTime(String scheduledTime) {
+        this.scheduledTime = scheduledTime;
+    }
+
+    public void setRoutineId(int routineId) {
+        this.routineId = routineId;
     }
 }

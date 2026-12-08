@@ -2,6 +2,7 @@
 package com.ascend.app;
 
 import android.content.Context;
+import android.database.Cursor;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -10,6 +11,8 @@ import android.util.AttributeSet;
 import android.view.View;
 
 import java.util.Calendar;
+import java.util.ArrayList;
+import java.util.Collections;
 
 public class DailyFlowView extends View {
 
@@ -18,27 +21,24 @@ public class DailyFlowView extends View {
 
     private final DatabaseHelper databaseHelper;
 
-    // Graph time labels - full 24 hours
     private final String[] times = {
             "12 AM", "6 AM", "12 PM",
             "6 PM", "12 AM"
     };
 
-    // Database time format
     private final String[] sqlTimes = {
             "00:00:00", "06:00:00", "12:00:00",
             "18:00:00", "23:59:59"
     };
 
-    // Dynamic graph data
     private final int[] today = new int[5];
     private final int[] yesterday = new int[5];
 
-    // Temporary ideal progress across 24 hours
-    private final int[] ideal = {
-            0, 25, 50, 75, 100
-    };
+    // Scheduled task times in minutes
+    private final ArrayList<Integer> scheduledMinutes =
+            new ArrayList<>();
 
+    private int totalTasks;
     private int currentMinutes;
     private int currentProgress;
 
@@ -54,13 +54,12 @@ public class DailyFlowView extends View {
         refreshData();
     }
 
-    // Convert dp into pixels
     private float dp(float value) {
         return value *
                 getResources().getDisplayMetrics().density;
     }
 
-    // Retrieve actual progress from SQLite
+    // Retrieve graph data from SQLite
     public void refreshData() {
 
         String todayDate = databaseHelper.getTodayDate();
@@ -77,20 +76,78 @@ public class DailyFlowView extends View {
             );
         }
 
-        // Get current device time
+        // Retrieve today's scheduled tasks
+        scheduledMinutes.clear();
+        totalTasks = 0;
+
+        Cursor cursor = databaseHelper.getTodayTasks();
+
+        try {
+
+            int timeColumn =
+                    cursor.getColumnIndexOrThrow("scheduled_time");
+
+            while (cursor.moveToNext()) {
+
+                totalTasks++;
+
+                String scheduledTime =
+                        cursor.getString(timeColumn);
+
+                if (scheduledTime != null &&
+                        !scheduledTime.isEmpty()) {
+
+                    int minutes = convertTimeToMinutes(
+                            scheduledTime
+                    );
+
+                    if (minutes >= 0) {
+                        scheduledMinutes.add(minutes);
+                    }
+                }
+            }
+
+        } finally {
+            cursor.close();
+        }
+
+        // Arrange scheduled times chronologically
+        Collections.sort(scheduledMinutes);
+
         Calendar calendar = Calendar.getInstance();
 
         currentMinutes =
                 calendar.get(Calendar.HOUR_OF_DAY) * 60
                         + calendar.get(Calendar.MINUTE);
 
-        // Get current dynamic progress
-        currentProgress = databaseHelper.getTodayProgress();
+        currentProgress =
+                databaseHelper.getTodayProgress();
 
         databaseHelper.close();
 
-        // Redraw the graph
         invalidate();
+    }
+
+    // Convert HH:mm:ss into minutes after midnight
+    private int convertTimeToMinutes(String time) {
+
+        try {
+
+            String[] parts = time.split(":");
+
+            int hours = Integer.parseInt(parts[0]);
+            int minutes = Integer.parseInt(parts[1]);
+
+            if (hours < 0 || hours > 23 ||
+                    minutes < 0 || minutes > 59) {
+                return -1;
+            }
+
+            return hours * 60 + minutes;
+
+        } catch (Exception e) {
+            return -1;
+        }
     }
 
     @Override
@@ -135,10 +192,9 @@ public class DailyFlowView extends View {
             );
         }
 
-        // Draw temporary ideal routine
-        drawLineGraph(
-                canvas, ideal, left, top,
-                width, height, "#929991", true, 5
+        // Draw real scheduled Ideal Flow
+        drawIdealFlow(
+                canvas, left, top, width, height
         );
 
         // Draw yesterday's progress
@@ -165,7 +221,7 @@ public class DailyFlowView extends View {
                 width, height, "#547FA5", false, points
         );
 
-        // Calculate NOW position across 24 hours
+        // Calculate NOW position
         float nowX = left + width *
                 currentMinutes / 1440f;
 
@@ -221,13 +277,12 @@ public class DailyFlowView extends View {
                 nowX, nowY, dp(4), paint
         );
 
-        // Keep NOW label inside the graph
+        // Keep NOW label inside graph
         float labelX = Math.max(
                 left + dp(18),
                 Math.min(nowX, right - dp(18))
         );
 
-        // Draw NOW label background
         paint.setColor(Color.parseColor("#263D32"));
 
         canvas.drawRoundRect(
@@ -266,7 +321,76 @@ public class DailyFlowView extends View {
         }
     }
 
-    // Draw graph using straight lines
+    // Draw planned progress using scheduled task times
+    private void drawIdealFlow(
+            Canvas canvas,
+            float left,
+            float top,
+            float width,
+            float height
+    ) {
+
+        // No scheduled tasks means no ideal line
+        if (totalTasks == 0 ||
+                scheduledMinutes.isEmpty()) {
+            return;
+        }
+
+        float bottom = top + height;
+
+        paint.setColor(Color.parseColor("#929991"));
+        paint.setStrokeWidth(dp(2.5f));
+
+        paint.setPathEffect(
+                new DashPathEffect(
+                        new float[]{dp(4), dp(4)}, 0
+                )
+        );
+
+        float previousX = left;
+        float previousY = bottom;
+
+        int plannedTasks = 0;
+
+        for (int minutes : scheduledMinutes) {
+
+            float x = left +
+                    width * minutes / 1440f;
+
+            // Keep progress unchanged until scheduled time
+            canvas.drawLine(
+                    previousX, previousY,
+                    x, previousY, paint
+            );
+
+            plannedTasks++;
+
+            float percentage =
+                    plannedTasks * 100f / totalTasks;
+
+            float y = bottom -
+                    height * percentage / 100f;
+
+            // Increase planned progress
+            canvas.drawLine(
+                    x, previousY,
+                    x, y, paint
+            );
+
+            previousX = x;
+            previousY = y;
+        }
+
+        // Continue final planned progress until midnight
+        canvas.drawLine(
+                previousX, previousY,
+                left + width, previousY, paint
+        );
+
+        paint.setPathEffect(null);
+    }
+
+    // Draw actual progress using straight lines
     private void drawLineGraph(
             Canvas canvas,
             int[] values,
@@ -291,7 +415,6 @@ public class DailyFlowView extends View {
             );
 
         } else {
-
             paint.setPathEffect(null);
         }
 

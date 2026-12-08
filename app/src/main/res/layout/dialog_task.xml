@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true"
+    android:background="#F5F4EC">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <!-- Task name -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="TASK NAME"
+            android:textColor="#496D56"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/taskNameInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:hint="Enter task name"
+            android:inputType="textCapSentences"
+            android:maxLines="1"
+            android:textColor="#263D32"
+            android:backgroundTint="#879B83" />
+
+        <!-- Task duration -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="DURATION (OPTIONAL)"
+            android:textColor="#496D56"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/taskDurationInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:hint="e.g. 30 minutes"
+            android:inputType="text"
+            android:maxLines="1"
+            android:textColor="#263D32"
+            android:backgroundTint="#879B83" />
+
+        <!-- Scheduled date -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="DATE / START DATE"
+            android:textColor="#496D56"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/taskDateButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:text="Today"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#496D56" />
+
+        <!-- Scheduled time -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="SCHEDULED TIME"
+            android:textColor="#496D56"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/taskTimeButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:text="Select time"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#496D56" />
+
+        <TextView
+            android:id="@+id/clearTimeButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center"
+            android:text="Clear scheduled time"
+            android:textColor="#496D56"
+            android:textSize="13sp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <!-- Repeat options -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="REPEAT"
+            android:textColor="#496D56"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/repeatGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:checkedButton="@id/repeatOnce">
+
+            <RadioButton
+                android:id="@+id/repeatOnce"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="One-time task"
+                android:textColor="#263D32"
+                android:buttonTint="#496D56" />
+
+            <RadioButton
+                android:id="@+id/repeatDaily"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Every day"
+                android:textColor="#263D32"
+                android:buttonTint="#496D56" />
+
+            <RadioButton
+                android:id="@+id/repeatCustom"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Selected weekdays"
+                android:textColor="#263D32"
+                android:buttonTint="#496D56" />
+
+        </RadioGroup>
+
+        <!-- Custom weekdays -->
+
+        <LinearLayout
+            android:id="@+id/weekdaysContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <CheckBox
+                android:id="@+id/dayMonday"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Monday"
+                android:textColor="#263D32"
+                android:buttonTint="#496D56" />
+
+            <CheckBox
+                android:id="@+id/dayTuesday"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Tuesday"
+                android:textColor="#263D32"
+                android:buttonTint="#496D56" />
+
+            <CheckBox
+                android:id="@+id/dayWednesday"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Wednesday"
+                android:textColor="#263D32"
+                android:buttonTint="#496D56" />
+
+            <CheckBox
+                android:id="@+id/dayThursday"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Thursday"
+                android:textColor="#263D32"
+                android:buttonTint="#496D56" />
+
+            <CheckBox
+                android:id="@+id/dayFriday"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Friday"
+                android:textColor="#263D32"
+                android:buttonTint="#496D56" />
+
+            <CheckBox
+                android:id="@+id/daySaturday"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Saturday"
+                android:textColor="#263D32"
+                android:buttonTint="#496D56" />
+
+            <CheckBox
+                android:id="@+id/daySunday"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Sunday"
+                android:textColor="#263D32"
+                android:buttonTint="#496D56" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

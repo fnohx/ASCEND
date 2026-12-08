@@ -1,6 +1,8 @@
 
 package com.ascend.app;
 
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.database.Cursor;
 import android.graphics.Paint;
@@ -12,8 +14,9 @@ import android.widget.LinearLayout;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.Button;
+import android.widget.RadioGroup;
 import android.widget.Toast;
-import android.text.InputType;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -24,33 +27,25 @@ import androidx.core.view.WindowInsetsCompat;
 
 import java.util.Calendar;
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class DashboardActivity extends AppCompatActivity {
 
-    // Database
     private DatabaseHelper databaseHelper;
 
-    // Dashboard elements
     private TextView progressPercentage;
     private TextView taskCount;
     private TextView progressMessage;
     private TextView focusTaskCount;
     private TextView emptyTaskMessage;
+
     private ProgressBar dailyProgressBar;
-
-    // Dynamic task container
     private LinearLayout taskContainer;
-
-    // Daily Flow graph
     private DailyFlowView dailyFlowView;
-
-    // Growth Tree
     private ImageView growthTreeImage;
 
-    // List of tasks
     private final ArrayList<Task> tasks = new ArrayList<>();
 
-    // Date of currently displayed tasks
     private String displayedDate;
 
     @Override
@@ -61,7 +56,6 @@ public class DashboardActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_dashboard);
 
-        // Prevent system bar overlap
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main),
                 (view, insets) -> {
@@ -82,74 +76,106 @@ public class DashboardActivity extends AppCompatActivity {
         );
 
         // Connect dashboard elements
-        progressPercentage = findViewById(R.id.progressPercentage);
-        taskCount = findViewById(R.id.taskCount);
-        progressMessage = findViewById(R.id.progressMessage);
-        dailyProgressBar = findViewById(R.id.dailyProgressBar);
+        progressPercentage =
+                findViewById(R.id.progressPercentage);
 
-        focusTaskCount = findViewById(R.id.focusTaskCount);
-        emptyTaskMessage = findViewById(R.id.emptyTaskMessage);
-        taskContainer = findViewById(R.id.taskContainer);
+        taskCount =
+                findViewById(R.id.taskCount);
 
-        dailyFlowView = findViewById(R.id.dailyFlowView);
-        growthTreeImage = findViewById(R.id.growthTreeImage);
+        progressMessage =
+                findViewById(R.id.progressMessage);
 
-        // Connect SQLite database
+        dailyProgressBar =
+                findViewById(R.id.dailyProgressBar);
+
+        focusTaskCount =
+                findViewById(R.id.focusTaskCount);
+
+        emptyTaskMessage =
+                findViewById(R.id.emptyTaskMessage);
+
+        taskContainer =
+                findViewById(R.id.taskContainer);
+
+        dailyFlowView =
+                findViewById(R.id.dailyFlowView);
+
+        growthTreeImage =
+                findViewById(R.id.growthTreeImage);
+
         databaseHelper = new DatabaseHelper(this);
 
-        // Add task button
-        findViewById(R.id.addTaskButton).setOnClickListener(view -> {
+        findViewById(R.id.addTaskButton)
+                .setOnClickListener(view ->
+                        showTaskDialog(null));
 
-            showTaskDialog(null);
-
-        });
+        findViewById(R.id.manageRoutineButton)
+                .setOnClickListener(view -> {
+                    startActivity(new android.content.Intent(
+                            DashboardActivity.this,
+                            RoutineActivity.class
+                    ));
+                });
     }
 
-    // Load tasks from SQLite
+    // Load today's tasks
     private void loadTasks() {
 
         displayedDate = databaseHelper.getTodayDate();
+
+        // Generate today's recurring tasks
+        databaseHelper.generateTodayTasks();
 
         tasks.clear();
 
         Cursor cursor = databaseHelper.getTodayTasks();
 
-        while (cursor.moveToNext()) {
+        try {
 
-            int id = cursor.getInt(0);
-            String name = cursor.getString(1);
-            String duration = cursor.getString(2);
-            boolean completed = cursor.getInt(3) == 1;
+            while (cursor.moveToNext()) {
 
-            Task task = new Task(
-                    id,
-                    name,
-                    duration,
-                    completed
-            );
+                int id = cursor.getInt(0);
 
-            tasks.add(task);
+                String name = cursor.getString(1);
+
+                String duration = cursor.getString(2);
+
+                boolean completed = cursor.getInt(3) == 1;
+
+                String scheduledTime = cursor.getString(4);
+
+                int routineId = cursor.getInt(5);
+
+                Task task = new Task(
+                        id,
+                        name,
+                        duration,
+                        completed,
+                        scheduledTime,
+                        routineId
+                );
+
+                tasks.add(task);
+            }
+
+        } finally {
+
+            cursor.close();
         }
-
-        cursor.close();
 
         displayTasks();
         updateProgress();
     }
 
-    // Display all tasks dynamically
+    // Display tasks dynamically
     private void displayTasks() {
 
         taskContainer.removeAllViews();
 
-        if (tasks.isEmpty()) {
-
-            emptyTaskMessage.setVisibility(View.VISIBLE);
-
-        } else {
-
-            emptyTaskMessage.setVisibility(View.GONE);
-        }
+        emptyTaskMessage.setVisibility(
+                tasks.isEmpty() ?
+                        View.VISIBLE : View.GONE
+        );
 
         for (Task task : tasks) {
 
@@ -174,22 +200,45 @@ public class DashboardActivity extends AppCompatActivity {
             ImageButton deleteButton =
                     taskView.findViewById(R.id.deleteTaskButton);
 
-            // Display task name
             taskName.setText(task.getName());
 
-            // Display duration if available
-            if (task.getDuration() == null ||
-                    task.getDuration().isEmpty()) {
+            // Display time, duration and repeat status
+            String details = "";
 
-                taskDuration.setVisibility(View.GONE);
+            if (task.getScheduledTime() != null &&
+                    !task.getScheduledTime().isEmpty()) {
 
-            } else {
-
-                taskDuration.setText(task.getDuration());
-                taskDuration.setVisibility(View.VISIBLE);
+                details = formatTime(
+                        task.getScheduledTime()
+                );
             }
 
-            // Display completion status
+            if (task.getDuration() != null &&
+                    !task.getDuration().isEmpty()) {
+
+                if (!details.isEmpty()) {
+                    details += " • ";
+                }
+
+                details += task.getDuration();
+            }
+
+            if (task.isRecurring()) {
+
+                if (!details.isEmpty()) {
+                    details += " • ";
+                }
+
+                details += "Repeating";
+            }
+
+            taskDuration.setText(details);
+
+            taskDuration.setVisibility(
+                    details.isEmpty() ?
+                            View.GONE : View.VISIBLE
+            );
+
             taskCheckBox.setChecked(task.isCompleted());
 
             updateTaskAppearance(
@@ -224,26 +273,17 @@ public class DashboardActivity extends AppCompatActivity {
                     }
             );
 
-            // Edit task
-            editButton.setOnClickListener(view -> {
+            editButton.setOnClickListener(view ->
+                    showTaskDialog(task));
 
-                showTaskDialog(task);
+            deleteButton.setOnClickListener(view ->
+                    confirmDelete(task));
 
-            });
-
-            // Delete task
-            deleteButton.setOnClickListener(view -> {
-
-                confirmDelete(task);
-
-            });
-
-            // Add row to dashboard
             taskContainer.addView(taskView);
         }
     }
 
-    // Add or edit task dialog
+    // Add or edit scheduled task
     private void showTaskDialog(Task task) {
 
         boolean isEditing = task != null;
@@ -256,50 +296,208 @@ public class DashboardActivity extends AppCompatActivity {
             return;
         }
 
-        LinearLayout layout = new LinearLayout(this);
-
-        layout.setOrientation(LinearLayout.VERTICAL);
-
-        layout.setPadding(
-                dpToPx(24),
-                dpToPx(12),
-                dpToPx(24),
-                dpToPx(8)
+        View layout = getLayoutInflater().inflate(
+                R.layout.dialog_task,
+                null
         );
 
-        // Task name input
-        EditText nameInput = new EditText(this);
+        EditText nameInput =
+                layout.findViewById(R.id.taskNameInput);
 
-        nameInput.setHint("Task name");
+        EditText durationInput =
+                layout.findViewById(R.id.taskDurationInput);
 
-        nameInput.setInputType(
-                InputType.TYPE_CLASS_TEXT |
-                        InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        Button dateButton =
+                layout.findViewById(R.id.taskDateButton);
+
+        Button timeButton =
+                layout.findViewById(R.id.taskTimeButton);
+
+        TextView clearTimeButton =
+                layout.findViewById(R.id.clearTimeButton);
+
+        RadioGroup repeatGroup =
+                layout.findViewById(R.id.repeatGroup);
+
+        LinearLayout weekdaysContainer =
+                layout.findViewById(R.id.weekdaysContainer);
+
+        CheckBox monday =
+                layout.findViewById(R.id.dayMonday);
+
+        CheckBox tuesday =
+                layout.findViewById(R.id.dayTuesday);
+
+        CheckBox wednesday =
+                layout.findViewById(R.id.dayWednesday);
+
+        CheckBox thursday =
+                layout.findViewById(R.id.dayThursday);
+
+        CheckBox friday =
+                layout.findViewById(R.id.dayFriday);
+
+        CheckBox saturday =
+                layout.findViewById(R.id.daySaturday);
+
+        CheckBox sunday =
+                layout.findViewById(R.id.daySunday);
+
+        // Selected date and time
+        final String[] selectedDate = {
+                databaseHelper.getTodayDate()
+        };
+
+        final String[] selectedTime = {""};
+
+        Calendar selectedCalendar = Calendar.getInstance();
+
+        repeatGroup.check(R.id.repeatOnce);
+
+        dateButton.setText("Today");
+
+        // Open date picker
+        dateButton.setOnClickListener(view -> {
+
+            DatePickerDialog picker =
+                    new DatePickerDialog(
+                            this,
+                            (datePicker, year, month, day) -> {
+
+                                selectedCalendar.set(
+                                        year,
+                                        month,
+                                        day
+                                );
+
+                                selectedDate[0] = String.format(
+                                        Locale.US,
+                                        "%04d-%02d-%02d",
+                                        year,
+                                        month + 1,
+                                        day
+                                );
+
+                                dateButton.setText(
+                                        selectedDate[0].equals(
+                                                databaseHelper.getTodayDate()
+                                        ) ?
+                                                "Today" :
+                                                selectedDate[0]
+                                );
+                            },
+                            selectedCalendar.get(Calendar.YEAR),
+                            selectedCalendar.get(Calendar.MONTH),
+                            selectedCalendar.get(Calendar.DAY_OF_MONTH)
+                    );
+
+            Calendar minimumDate = Calendar.getInstance();
+
+            minimumDate.set(Calendar.HOUR_OF_DAY, 0);
+            minimumDate.set(Calendar.MINUTE, 0);
+            minimumDate.set(Calendar.SECOND, 0);
+            minimumDate.set(Calendar.MILLISECOND, 0);
+
+            picker.getDatePicker().setMinDate(
+                    minimumDate.getTimeInMillis()
+            );
+
+            picker.show();
+        });
+
+        // Open time picker
+        timeButton.setOnClickListener(view -> {
+
+            Calendar calendar = Calendar.getInstance();
+
+            int hour = calendar.get(Calendar.HOUR_OF_DAY);
+            int minute = calendar.get(Calendar.MINUTE);
+
+            if (!selectedTime[0].isEmpty()) {
+
+                String[] parts = selectedTime[0].split(":");
+
+                hour = Integer.parseInt(parts[0]);
+                minute = Integer.parseInt(parts[1]);
+            }
+
+            TimePickerDialog picker =
+                    new TimePickerDialog(
+                            this,
+                            (timePicker, selectedHour,
+                             selectedMinute) -> {
+
+                                selectedTime[0] = String.format(
+                                        Locale.US,
+                                        "%02d:%02d:00",
+                                        selectedHour,
+                                        selectedMinute
+                                );
+
+                                timeButton.setText(
+                                        formatTime(selectedTime[0])
+                                );
+                            },
+                            hour,
+                            minute,
+                            false
+                    );
+
+            picker.show();
+        });
+
+        // Remove scheduled time
+        clearTimeButton.setOnClickListener(view -> {
+
+            selectedTime[0] = "";
+
+            timeButton.setText("Select time");
+        });
+
+        // Show weekdays only for custom repetition
+        repeatGroup.setOnCheckedChangeListener(
+                (group, checkedId) -> {
+
+                    weekdaysContainer.setVisibility(
+                            checkedId == R.id.repeatCustom ?
+                                    View.VISIBLE : View.GONE
+                    );
+                }
         );
 
-        nameInput.setSingleLine(true);
-
-        // Duration input
-        EditText durationInput = new EditText(this);
-
-        durationInput.setHint("Duration (optional)");
-
-        durationInput.setSingleLine(true);
-
-        layout.addView(nameInput);
-        layout.addView(durationInput);
-
-        // Fill existing values when editing
+        // Fill existing task information
         if (isEditing) {
 
             nameInput.setText(task.getName());
+
             durationInput.setText(task.getDuration());
+
+            if (task.getScheduledTime() != null) {
+
+                selectedTime[0] = task.getScheduledTime();
+            }
+
+            if (!selectedTime[0].isEmpty()) {
+
+                timeButton.setText(
+                        formatTime(selectedTime[0])
+                );
+            }
+
+            // Dashboard editing affects today only
+            dateButton.setEnabled(false);
+
+            repeatGroup.setVisibility(View.GONE);
+
+            weekdaysContainer.setVisibility(View.GONE);
         }
 
         AlertDialog dialog = new AlertDialog.Builder(this)
 
                 .setTitle(
-                        isEditing ? "Edit task" : "Add task"
+                        isEditing ?
+                                "Edit today's task" :
+                                "Add task"
                 )
 
                 .setView(layout)
@@ -315,7 +513,7 @@ public class DashboardActivity extends AppCompatActivity {
 
         dialog.show();
 
-        // Validate and save task
+        // Validate and save
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(view -> {
 
@@ -325,11 +523,7 @@ public class DashboardActivity extends AppCompatActivity {
                         dialog.dismiss();
                         loadTasks();
 
-                        Toast.makeText(
-                                this,
-                                "A new day has started.",
-                                Toast.LENGTH_SHORT
-                        ).show();
+                        showMessage("A new day has started.");
 
                         return;
                     }
@@ -342,7 +536,10 @@ public class DashboardActivity extends AppCompatActivity {
 
                     if (name.isEmpty()) {
 
-                        nameInput.setError("Enter a task name");
+                        nameInput.setError(
+                                "Enter a task name"
+                        );
+
                         return;
                     }
 
@@ -353,15 +550,143 @@ public class DashboardActivity extends AppCompatActivity {
                         success = databaseHelper.editTask(
                                 task.getId(),
                                 name,
-                                duration
+                                duration,
+                                selectedTime[0]
                         );
 
                     } else {
 
-                        success = databaseHelper.addTask(
-                                name,
-                                duration
-                        );
+                        int repeatOption =
+                                repeatGroup.getCheckedRadioButtonId();
+
+                        if (repeatOption == R.id.repeatOnce) {
+
+                            success = databaseHelper.addTask(
+                                    name,
+                                    duration,
+                                    selectedTime[0],
+                                    selectedDate[0]
+                            );
+
+                        } else {
+
+                            String repeatDays = "";
+
+                            if (repeatOption == R.id.repeatDaily) {
+
+                                repeatDays = "1234567";
+
+                            } else {
+
+                                if (sunday.isChecked()) {
+                                    repeatDays += "1";
+                                }
+
+                                if (monday.isChecked()) {
+                                    repeatDays += "2";
+                                }
+
+                                if (tuesday.isChecked()) {
+                                    repeatDays += "3";
+                                }
+
+                                if (wednesday.isChecked()) {
+                                    repeatDays += "4";
+                                }
+
+                                if (thursday.isChecked()) {
+                                    repeatDays += "5";
+                                }
+
+                                if (friday.isChecked()) {
+                                    repeatDays += "6";
+                                }
+
+                                if (saturday.isChecked()) {
+                                    repeatDays += "7";
+                                }
+                            }
+
+                            if (repeatDays.isEmpty()) {
+
+                                showMessage(
+                                        "Select at least one weekday."
+                                );
+
+                                return;
+                            }
+
+                            // Prevent duplicate active routine names
+                            Cursor routines =
+                                    databaseHelper.getRoutines();
+
+                            boolean duplicate = false;
+
+                            try {
+
+                                int nameColumn =
+                                        routines.getColumnIndexOrThrow(
+                                                "task_name"
+                                        );
+
+                                while (routines.moveToNext()) {
+
+                                    if (name.equalsIgnoreCase(
+                                            routines.getString(nameColumn))) {
+
+                                        duplicate = true;
+                                        break;
+                                    }
+                                }
+
+                            } finally {
+
+                                routines.close();
+                            }
+
+                            if (duplicate) {
+
+                                nameInput.setError(
+                                        "A routine with this name already exists."
+                                );
+
+                                return;
+                            }
+
+                            // Avoid conflicts with today's tasks
+                            if (selectedDate[0].equals(
+                                    databaseHelper.getTodayDate()) &&
+                                    repeatDays.contains(
+                                            String.valueOf(
+                                                    databaseHelper.getCurrentDay()
+                                            )
+                                    )) {
+
+                                for (Task existingTask : tasks) {
+
+                                    if (name.equals(
+                                            existingTask.getName())) {
+
+                                        nameInput.setError(
+                                                "A task with this name already exists today."
+                                        );
+
+                                        return;
+                                    }
+                                }
+                            }
+
+                            long routineId =
+                                    databaseHelper.addRoutine(
+                                            name,
+                                            duration,
+                                            selectedTime[0],
+                                            selectedDate[0],
+                                            repeatDays
+                                    );
+
+                            success = routineId != -1;
+                        }
                     }
 
                     if (success) {
@@ -370,63 +695,179 @@ public class DashboardActivity extends AppCompatActivity {
 
                         loadTasks();
 
-                        Toast.makeText(
-                                this,
-                                isEditing ?
-                                        "Task updated" :
-                                        "Task added",
-                                Toast.LENGTH_SHORT
-                        ).show();
+                        if (isEditing) {
+
+                            showMessage("Task updated");
+
+                        } else if (
+                                repeatGroup.getCheckedRadioButtonId()
+                                        != R.id.repeatOnce) {
+
+                            showMessage("Routine saved");
+
+                        } else if (!selectedDate[0].equals(
+                                databaseHelper.getTodayDate())) {
+
+                            showMessage(
+                                    "Task scheduled for " +
+                                            selectedDate[0]
+                            );
+
+                        } else {
+
+                            showMessage("Task added");
+                        }
 
                     } else {
 
                         nameInput.setError(
-                                "Task could not be saved. Check for duplicate names."
+                                "Could not save. Check for duplicate names."
                         );
                     }
                 });
     }
 
-    // Confirm before deleting a task
+    // Confirm task deletion
     private void confirmDelete(Task task) {
 
         String dialogDate = displayedDate;
 
-        new AlertDialog.Builder(this)
+        if (task.isRecurring()) {
 
-                .setTitle("Delete task?")
+            new AlertDialog.Builder(this)
 
-                .setMessage(
-                        "Delete \"" + task.getName() + "\"?"
-                )
+                    .setTitle("Remove recurring task?")
 
-                .setNegativeButton("Cancel", null)
+                    .setMessage(
+                            "Skip \"" + task.getName() +
+                                    "\" today or stop the routine completely?"
+                    )
 
-                .setPositiveButton("Delete", (dialog, which) -> {
+                    .setNegativeButton("Cancel", null)
 
-                    if (!dialogDate.equals(
-                            databaseHelper.getTodayDate())) {
+                    .setNeutralButton(
+                            "Skip today",
+                            (dialog, which) -> {
 
-                        loadTasks();
-                        return;
-                    }
+                                if (!dialogDate.equals(
+                                        databaseHelper.getTodayDate())) {
 
-                    databaseHelper.deleteTask(task.getId());
+                                    loadTasks();
+                                    return;
+                                }
 
-                    loadTasks();
+                                databaseHelper.skipRoutineToday(
+                                        task.getRoutineId(),
+                                        task.getId()
+                                );
 
-                    Toast.makeText(
-                            this,
-                            "Task deleted",
-                            Toast.LENGTH_SHORT
-                    ).show();
+                                loadTasks();
 
-                })
+                                showMessage("Task skipped today");
+                            }
+                    )
 
-                .show();
+                    .setPositiveButton(
+                            "Stop routine",
+                            (dialog, which) -> {
+
+                                if (!dialogDate.equals(
+                                        databaseHelper.getTodayDate())) {
+
+                                    loadTasks();
+                                    return;
+                                }
+
+                                databaseHelper.deleteRoutine(
+                                        task.getRoutineId()
+                                );
+
+                                databaseHelper.deleteTask(
+                                        task.getId()
+                                );
+
+                                loadTasks();
+
+                                showMessage("Routine stopped");
+                            }
+                    )
+
+                    .show();
+
+        } else {
+
+            new AlertDialog.Builder(this)
+
+                    .setTitle("Delete task?")
+
+                    .setMessage(
+                            "Delete \"" + task.getName() + "\"?"
+                    )
+
+                    .setNegativeButton("Cancel", null)
+
+                    .setPositiveButton(
+                            "Delete",
+                            (dialog, which) -> {
+
+                                if (!dialogDate.equals(
+                                        databaseHelper.getTodayDate())) {
+
+                                    loadTasks();
+                                    return;
+                                }
+
+                                databaseHelper.deleteTask(
+                                        task.getId()
+                                );
+
+                                loadTasks();
+
+                                showMessage("Task deleted");
+                            }
+                    )
+
+                    .show();
+        }
     }
 
-    // Calculate daily progress dynamically
+    // Convert database time to readable time
+    private String formatTime(String time) {
+
+        if (time == null || time.isEmpty()) {
+            return "";
+        }
+
+        try {
+
+            String[] parts = time.split(":");
+
+            int hour = Integer.parseInt(parts[0]);
+            int minute = Integer.parseInt(parts[1]);
+
+            String period = hour >= 12 ? "PM" : "AM";
+
+            int displayHour = hour % 12;
+
+            if (displayHour == 0) {
+                displayHour = 12;
+            }
+
+            return String.format(
+                    Locale.US,
+                    "%d:%02d %s",
+                    displayHour,
+                    minute,
+                    period
+            );
+
+        } catch (Exception e) {
+
+            return time;
+        }
+    }
+
+    // Update dashboard progress
     private void updateProgress() {
 
         int totalTasks = databaseHelper.getTotalTasks(
@@ -436,25 +877,23 @@ public class DashboardActivity extends AppCompatActivity {
         int completedTasks =
                 databaseHelper.getCompletedTasks();
 
-        int progress = databaseHelper.getTodayProgress();
+        int progress =
+                databaseHelper.getTodayProgress();
 
-        // Update percentage
         progressPercentage.setText(progress + "%");
 
         dailyProgressBar.setProgress(progress);
 
-        // Update completed task count
         taskCount.setText(
                 completedTasks + "/" +
                         totalTasks + " COMPLETED"
         );
 
-        // Update focus task count
         focusTaskCount.setText(
-                totalTasks + (totalTasks == 1 ? " TASK" : " TASKS")
+                totalTasks +
+                        (totalTasks == 1 ? " TASK" : " TASKS")
         );
 
-        // Motivational messages
         if (totalTasks == 0) {
 
             progressMessage.setText(
@@ -480,17 +919,20 @@ public class DashboardActivity extends AppCompatActivity {
             );
         }
 
-        // Refresh graph
         dailyFlowView.refreshData();
 
-        // Update Growth Tree
-        updateGrowthTree(progress, totalTasks > 0 &&
-                completedTasks == totalTasks);
+        updateGrowthTree(
+                progress,
+                totalTasks > 0 &&
+                        completedTasks == totalTasks
+        );
     }
 
-    // Percentage-based Growth Tree
+    // Update Growth Tree
     private void updateGrowthTree(
-            int progress, boolean allCompleted) {
+            int progress,
+            boolean allCompleted
+    ) {
 
         if (allCompleted) {
 
@@ -534,10 +976,11 @@ public class DashboardActivity extends AppCompatActivity {
         }
     }
 
-    // Strike through completed task names
+    // Strike through completed tasks
     private void updateTaskAppearance(
             TextView taskName,
-            boolean completed) {
+            boolean completed
+    ) {
 
         if (completed) {
 
@@ -583,16 +1026,17 @@ public class DashboardActivity extends AppCompatActivity {
         }
     }
 
-    // Convert dp to pixels
-    private int dpToPx(int dp) {
+    // Display short messages
+    private void showMessage(String message) {
 
-        return Math.round(
-                dp * getResources()
-                        .getDisplayMetrics().density
-        );
+        Toast.makeText(
+                this,
+                message,
+                Toast.LENGTH_SHORT
+        ).show();
     }
 
-    // Refresh dashboard when returning
+    // Refresh when returning to dashboard
     @Override
     protected void onResume() {
 
