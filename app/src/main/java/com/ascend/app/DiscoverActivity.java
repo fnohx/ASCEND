@@ -1,14 +1,13 @@
 
 package com.ascend.app;
 
-import android.os.Bundle;
 import android.content.Intent;
+import android.os.Bundle;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -89,14 +88,26 @@ public class DiscoverActivity extends AppCompatActivity {
                 .setOnClickListener(view ->
                         showLearning());
 
-        // Module navigation
-        findViewById(R.id.wellnessButton)
-                .setOnClickListener(view ->
-                        openModule("WellnessActivity"));
 
-      findViewById(R.id.focusButton)
-                .setOnClickListener(view ->
-                        openModule("FocusActivity"));
+// Module navigation
+        findViewById(R.id.wellnessButton)
+                .setOnClickListener(view -> {
+                    Intent intent = new Intent(
+                            DiscoverActivity.this,
+                            WellnessActivity.class
+                    );
+                    startActivity(intent);
+                });
+
+        findViewById(R.id.focusButton)
+                .setOnClickListener(view -> {
+                    Intent intent = new Intent(
+                            DiscoverActivity.this,
+                            FocusActivity.class
+                    );
+                    startActivity(intent);
+                });
+
 
         updateDailyInspiration();
     }
@@ -240,33 +251,6 @@ public class DiscoverActivity extends AppCompatActivity {
                 .setPositiveButton("Done", null)
 
                 .show();
-    }
-
-    // Open available modules without missing-class errors
-    private void openModule(String activityName) {
-
-        try {
-
-            Class<?> activityClass = Class.forName(
-                    getPackageName() + "." + activityName
-            );
-
-            Intent intent = new Intent(
-                    this,
-                    activityClass
-            );
-
-            startActivity(intent);
-
-        } catch (ClassNotFoundException |
-                 android.content.ActivityNotFoundException e) {
-
-            Toast.makeText(
-                    this,
-                    "This module is awaiting integration.",
-                    Toast.LENGTH_SHORT
-            ).show();
-        }
     }
 
     @Override

@@ -65,10 +65,12 @@ public class FocusActivity extends AppCompatActivity {
 
         focusDatabase = new FocusDatabaseHelper(this);
 
+
         preferences = getSharedPreferences(
-                PREF_NAME,
+                PREF_NAME + "_" + new SessionManager(this).getUserId(),
                 MODE_PRIVATE
         );
+
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main),

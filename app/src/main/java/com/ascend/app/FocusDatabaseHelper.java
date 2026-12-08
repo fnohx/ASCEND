@@ -19,9 +19,28 @@ public class FocusDatabaseHelper extends SQLiteOpenHelper {
 
     private static final String TABLE_NAME = "focus_sessions";
 
+
     public FocusDatabaseHelper(Context context) {
-        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+        super(context, getDatabaseName(context), null, DATABASE_VERSION);
     }
+
+    private static String getDatabaseName(Context context) {
+
+        SessionManager session = new SessionManager(context);
+
+        long userId = session.getUserId();
+
+        if (userId <= 0) {
+            return "ascend_focus_guest.db";
+        }
+
+        if (userId == 1) {
+            return DATABASE_NAME;
+        }
+
+        return "ascend_focus_user_" + userId + ".db";
+    }
+
 
     @Override
     public void onCreate(SQLiteDatabase db) {
