@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5F4EC"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/backButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:text="‹ Dashboard"
+            android:textColor="#496D56"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="REGAIN"
+            android:textColor="#263D32"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Reset. Refocus. Rise again."
+            android:textColor="#496D56"
+            android:textSize="16sp" />
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="180dp"
+            android:layout_marginTop="20dp"
+            android:src="@drawable/ic_sapling"
+            android:scaleType="fitCenter"
+            android:contentDescription="Growing sapling" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="One difficult day does not erase your progress."
+            android:textColor="#263D32"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="How are you feeling?"
+            android:textColor="#263D32"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/moodGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/moodTired"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:buttonTint="#496D56"
+                android:text="Tired"
+                android:textColor="#263D32" />
+
+            <RadioButton
+                android:id="@+id/moodOverwhelmed"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:buttonTint="#496D56"
+                android:text="Overwhelmed"
+                android:textColor="#263D32" />
+
+            <RadioButton
+                android:id="@+id/moodDistracted"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:buttonTint="#496D56"
+                android:text="Distracted"
+                android:textColor="#263D32" />
+
+            <RadioButton
+                android:id="@+id/moodReady"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:buttonTint="#496D56"
+                android:text="Ready to restart"
+                android:textColor="#263D32" />
+
+        </RadioGroup>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="#E2E9DF"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Your recovery plan"
+                android:textColor="#263D32"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/recoveryMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Select how you feel to begin."
+                android:textColor="#496D56"
+                android:textSize="15sp" />
+
+            <CheckBox
+                android:id="@+id/recoveryStepOne"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:buttonTint="#496D56"
+                android:text="Take a short break"
+                android:textColor="#263D32" />
+
+            <CheckBox
+                android:id="@+id/recoveryStepTwo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:buttonTint="#496D56"
+                android:text="Choose one manageable task"
+                android:textColor="#263D32" />
+
+            <CheckBox
+                android:id="@+id/recoveryStepThree"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:buttonTint="#496D56"
+                android:text="Set a small goal"
+                android:textColor="#263D32" />
+
+            <TextView
+                android:id="@+id/recoveryProgress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="0 of 3 steps completed"
+                android:textColor="#496D56"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/restartButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="20dp"
+            android:text="Ready to restart"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            app:backgroundTint="#496D56"
+            app:cornerRadius="12dp" />
+
+    </LinearLayout>
+
+</ScrollView>

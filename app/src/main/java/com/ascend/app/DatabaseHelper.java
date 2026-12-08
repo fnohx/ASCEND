@@ -893,4 +893,38 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             db.endTransaction();
         }
     }
+
+    // Get previous days and their completion statistics
+    public Cursor getHistory() {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        return db.rawQuery(
+                "SELECT task_date, " +
+                        "COUNT(*) AS total_tasks, " +
+                        "SUM(completed) AS completed_tasks " +
+                        "FROM tasks " +
+                        "WHERE task_date < ? " +
+                        "GROUP BY task_date " +
+                        "ORDER BY task_date DESC",
+                new String[]{getTodayDate()}
+        );
+    }
+
+    // Get saved tasks for a selected date
+    public Cursor getTasksByDate(String date) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        return db.rawQuery(
+                "SELECT task_name, duration, completed, " +
+                        "scheduled_time, completed_at " +
+                        "FROM tasks " +
+                        "WHERE task_date = ? " +
+                        "ORDER BY CASE WHEN scheduled_time = '' " +
+                        "THEN 1 ELSE 0 END, scheduled_time ASC, id ASC",
+                new String[]{date}
+        );
+    }
+
 }

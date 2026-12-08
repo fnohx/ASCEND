@@ -116,6 +116,20 @@ public class DashboardActivity extends AppCompatActivity {
                             RoutineActivity.class
                     ));
                 });
+        findViewById(R.id.viewHistoryButton).setOnClickListener(view -> {
+            startActivity(new android.content.Intent(
+                    DashboardActivity.this,
+                    HistoryActivity.class
+            ));
+        });
+
+        findViewById(R.id.regainButton).setOnClickListener(view -> {
+            startActivity(new android.content.Intent(
+                    DashboardActivity.this,
+                    RegainActivity.class
+            ));
+        });
+
     }
 
     // Load today's tasks
