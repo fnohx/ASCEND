@@ -25,6 +25,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+
         super.onCreate(savedInstanceState);
 
         EdgeToEdge.enable(this);
@@ -109,13 +110,30 @@ public class MainActivity extends AppCompatActivity {
 
         }, 3000);
 
-        // Stage 5: Open dashboard after 4 seconds
+        // Stage 5: Check login session after 4 seconds
         handler.postDelayed(() -> {
 
-            Intent intent = new Intent(
-                    MainActivity.this,
-                    DashboardActivity.class
-            );
+            SessionManager sessionManager =
+                    new SessionManager(MainActivity.this);
+
+            Intent intent;
+
+            if (sessionManager.isLoggedIn()) {
+
+                // Existing session: Open Dashboard
+                intent = new Intent(
+                        MainActivity.this,
+                        DashboardActivity.class
+                );
+
+            } else {
+
+                // No session: Open Login
+                intent = new Intent(
+                        MainActivity.this,
+                        LoginActivity.class
+                );
+            }
 
             startActivity(intent);
             finish();
@@ -125,7 +143,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+
         handler.removeCallbacksAndMessages(null);
+
         super.onDestroy();
     }
 }

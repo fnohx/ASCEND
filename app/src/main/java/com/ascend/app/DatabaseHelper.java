@@ -17,9 +17,29 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "ascend.db";
     private static final int DATABASE_VERSION = 4;
 
+
     public DatabaseHelper(Context context) {
-        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+        super(context, getDatabaseName(context),
+                null, DATABASE_VERSION);
     }
+
+    private static String getDatabaseName(Context context) {
+
+        SessionManager session = new SessionManager(context);
+
+        long userId = session.getUserId();
+
+        if (userId <= 0) {
+            return "ascend_guest.db";
+        }
+
+        if (userId == 1) {
+            return DATABASE_NAME;
+        }
+
+        return "ascend_user_" + userId + ".db";
+    }
+
 
     // Create database
     @Override

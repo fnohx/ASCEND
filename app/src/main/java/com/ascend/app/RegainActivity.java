@@ -66,7 +66,7 @@ public class RegainActivity extends AppCompatActivity {
         restartButton = findViewById(R.id.restartButton);
 
         preferences = getSharedPreferences(
-                "regain_preferences", MODE_PRIVATE
+                "\"regain_preferences_\" + new SessionManager(this).getUserId()", MODE_PRIVATE
         );
 
         findViewById(R.id.backButton).setOnClickListener(

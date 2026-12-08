@@ -34,15 +34,21 @@
                 android:textStyle="bold"
                 android:letterSpacing="0.22" />
 
+
             <TextView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:id="@+id/dashboardProfileIcon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:gravity="center"
-                android:text="F"
+                android:text="A"
                 android:textColor="#263D32"
-                android:textSize="15sp"
+                android:textSize="18sp"
                 android:textStyle="bold"
-                android:background="#E7E9DF" />
+                android:background="#E7E9DF"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="Open profile" />
+
 
         </LinearLayout>
 
@@ -344,6 +350,19 @@
             android:textColor="#FFFFFF"
             app:backgroundTint="#496D56"
             app:cornerRadius="12dp" />
+
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/settingsButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:text="Settings"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            app:backgroundTint="#496D56"
+            app:cornerRadius="12dp" />
+
 
         <!-- GROWTH SECTION -->
         <TextView
