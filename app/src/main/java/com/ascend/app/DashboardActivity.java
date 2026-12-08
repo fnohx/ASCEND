@@ -3,6 +3,7 @@ package com.ascend.app;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
+import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Paint;
 import android.view.View;
@@ -116,6 +117,14 @@ public class DashboardActivity extends AppCompatActivity {
         growthTreeImage = findViewById(R.id.growthTreeImage);
 
         databaseHelper = new DatabaseHelper(this);
+
+// Open Focus Timer
+        findViewById(R.id.openFocusButton).setOnClickListener(view -> {
+
+            Intent intent = new Intent(DashboardActivity.this, FocusActivity.class);
+
+            startActivity(intent);
+        });
 
 
         findViewById(R.id.discoverButton).setOnClickListener(view -> {
