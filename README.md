@@ -165,21 +165,103 @@ Every setback is an opportunity to restart.
 
 <div align="center">
 
-<sub>DESIGNED FOR EVERYDAY GROWTH</sub>
+<sub>T H E &nbsp; A S C E N D &nbsp; E X P E R I E N C E</sub>
 
 <br><br>
 
-<img src="https://readme-typing-svg.demolab.com?font=Montserrat&size=16&duration=3000&pause=1000&color=879B83&center=true&vCenter=true&width=450&lines=A+glimpse+into+the+experience.;Designed+with+purpose." alt="Application gallery"/>
+<img src="https://readme-typing-svg.demolab.com?font=Montserrat&size=18&duration=3000&pause=1000&color=879B83&center=true&vCenter=true&width=450&lines=Designed+with+purpose.;Built+for+everyday+growth." alt="Gallery"/>
 
 <br>
 
-*Application screenshots coming soon.*
+<h2>01 · Organize your day</h2>
+
+<sub>INTENTION · CONSISTENCY · PROGRESS</sub>
 
 <br><br>
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:101D16,50:879B83,100:101D16&height=2" width="100%" alt="Divider"/>
+<img src="assets/screenshots/Screenshot_20261208_151019_ASCEND.jpg" width="25%" alt="Daily Routine"/>
+&nbsp;
+<img src="assets/screenshots/Screenshot_20261208_150648_ASCEND.jpg" width="37%" alt="Dashboard"/>
+&nbsp;
+<img src="assets/screenshots/Screenshot_20261208_151033_ASCEND.jpg" width="25%" alt="Daily Flow"/>
+
+<br><br>
+
+<b>Every great journey begins with a small step.</b>
+
+<br><br>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:101D16,50:879B83,100:101D16&height=2" width="80%"/>
+
+<br>
+
+<h2>02 · The art of focus</h2>
+
+<sub>ONE TASK. ONE MOMENT. FULL ATTENTION.</sub>
+
+<br><br>
+
+<img src="assets/screenshots/Screenshot_20261208_150821_ASCEND.jpg" width="24%" alt="Short Break"/>
+&nbsp;
+<img src="assets/screenshots/Screenshot_20261208_150741_ASCEND.jpg" width="39%" alt="Focus Timer"/>
+&nbsp;
+<img src="assets/screenshots/Screenshot_20261208_150826_ASCEND.jpg" width="24%" alt="Long Break"/>
+
+<br><br>
+
+<b>05 MIN REST · 25 MIN FOCUS · 15 MIN REST</b>
+
+<br><br>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:101D16,50:879B83,100:101D16&height=2" width="80%"/>
+
+<br>
+
+<h2>03 · Witness your growth</h2>
+
+<sub>SMALL EFFORTS. MEANINGFUL GROWTH.</sub>
+
+<br><br>
+
+<img src="assets/screenshots/Screenshot_20261208_150752_ASCEND.jpg" width="42%" alt="Focus Analytics"/>
+&nbsp;&nbsp;
+<img src="assets/screenshots/Screenshot_20261208_151133_ASCEND.jpg" width="30%" alt="History"/>
+
+<br><br>
+
+<b>Measure progress, not perfection.</b>
+
+<br><br>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:101D16,50:879B83,100:101D16&height=2" width="80%"/>
+
+<br>
+
+<h2>04 · Recover and evolve</h2>
+
+<sub>RESET. REFOCUS. RISE AGAIN.</sub>
+
+<br><br>
+
+<img src="assets/screenshots/Screenshot_20261208_151150_ASCEND.jpg" width="40%" alt="REGAIN"/>
+&nbsp;&nbsp;
+<img src="assets/screenshots/Screenshot_20261208_151229_ASCEND.jpg" width="32%" alt="Wellness"/>
+
+<br><br>
+
+<b>Take care of yourself while you grow.</b>
+
+<br><br>
+
+<img src="https://readme-typing-svg.demolab.com?font=Playfair+Display&size=23&duration=4000&pause=2000&color=A5B49D&center=true&vCenter=true&width=450&lines=Become+better%2C+not+perfect." alt="ASCEND philosophy"/>
+
+<br><br>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:101D16,50:879B83,100:101D16&height=2" width="100%"/>
 
 </div>
+
+
 
 <!-- DESIGN LANGUAGE -->
 
